@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bella Cucina — AI Review Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --cream:#FAF7F2;--cream-dark:#F0EBE1;--cream-mid:#E8E0D4;
+  --border:#E2D9CC;--border-strong:#C8BAA8;
+  --text:#1A1410;--text-mid:#5C4F42;--text-muted:#9C8E82;
+  --green:#3B6D11;--green-bg:#EAF3DE;--green-border:#97C459;
+  --blue:#185FA5;--blue-bg:#E6F1FB;--blue-dark:#0C447C;
+  --amber:#EF9F27;--amber-bg:#FAEEDA;--amber-border:#FAC775;--amber-text:#633806;
+  --red-bg:#FCEBEB;--red-text:#791F1F;
+  --r:10px;--rsm:6px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--text);min-height:100vh;padding:32px 20px}
+
+header{text-align:center;margin-bottom:28px}
+header h1{font-family:'DM Serif Display',serif;font-size:38px;font-weight:400;color:var(--text);letter-spacing:-.5px}
+header p{font-size:14px;color:var(--text-muted);margin-top:6px}
+
+.app{display:grid;grid-template-columns:1fr 1fr;max-width:980px;margin:0 auto;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;background:#fff}
+
+/* ── PANE HEADS ── */
+.pane-head{padding:12px 16px;border-bottom:1px solid var(--border);background:var(--cream);display:flex;align-items:center;justify-content:space-between}
+.ph-title{font-size:14px;font-weight:500;color:var(--text)}
+.ph-sub{font-size:11px;color:var(--text-muted);margin-top:2px}
+.pane-body{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+
+/* ── RIGHT PANE ── */
+.pane-right{border-left:1px solid var(--border)}
+
+/* ── LABELS ── */
+.lbl{font-size:11px;font-weight:500;color:var(--text-muted);letter-spacing:.05em;text-transform:uppercase;display:block;margin-bottom:5px}
+
+/* ── STATS ── */
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.stat{background:var(--cream);border:1px solid var(--border);border-radius:var(--rsm);padding:9px 10px;text-align:center}
+.sv{font-size:18px;font-weight:500;color:var(--text)}
+.sl{font-size:10px;color:var(--text-muted);margin-top:2px}
+
+/* ── PLATFORM PILLS ── */
+.plat-row{display:flex;gap:6px;flex-wrap:wrap}
+.plat{font-size:11px;padding:4px 10px;border:1px solid var(--border-strong);border-radius:20px;background:transparent;color:var(--text-mid);cursor:pointer;font-family:inherit;transition:background .15s}
+.plat:hover{background:var(--cream-dark)}
+.plat.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+/* ── REVIEW CARDS ── */
+.review-cards{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto}
+.rc{border:1px solid var(--border);border-radius:var(--rsm);padding:9px 11px;cursor:pointer;transition:border-color .15s;background:var(--cream)}
+.rc:hover{border-color:var(--border-strong)}
+.rc.selected{border-color:var(--blue);background:#fff}
+.rc-top{display:flex;align-items:center;gap:8px;margin-bottom:3px}
+.rc-name{font-size:12px;font-weight:500;color:var(--text)}
+.rc-stars{font-size:11px;color:var(--amber)}
+.rc-text{font-size:11px;color:var(--text-muted);line-height:1.5}
+
+/* ── TEXTAREA & INPUT ── */
+textarea,select{width:100%;font-size:12px;padding:9px 11px;border:1px solid var(--border-strong);border-radius:var(--rsm);background:#fff;color:var(--text);font-family:inherit;outline:none}
+textarea{resize:none;line-height:1.6}
+textarea:focus,select:focus{border-color:var(--blue)}
+select{padding:7px 9px;cursor:pointer}
+
+/* ── STARS ── */
+.stars-row{display:flex;gap:6px}
+.star{font-size:22px;cursor:pointer;color:var(--border-strong);transition:color .1s;line-height:1;user-select:none}
+.star.on{color:var(--amber)}
+
+/* ── CONTROLS ── */
+.ctrl-row{display:flex;gap:8px}
+.ctrl-group{flex:1;display:flex;flex-direction:column;gap:5px}
+
+/* ── GEN BUTTON ── */
+.gen-btn{width:100%;padding:10px;border:none;border-radius:var(--rsm);background:var(--blue);color:#fff;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:7px;transition:background .15s}
+.gen-btn:hover{background:var(--blue-dark)}
+.gen-btn:disabled{opacity:.45;cursor:default}
+
+/* ── RESPONSE AREA ── */
+.response-area{width:100%;font-size:12px;padding:10px 12px;border:1px solid var(--border-strong);border-radius:var(--rsm);background:var(--cream);color:var(--text);font-family:inherit;resize:none;outline:none;line-height:1.7;min-height:210px}
+.response-area:focus{border-color:var(--blue);background:#fff}
+
+/* ── ACTION ROW ── */
+.act-row{display:flex;gap:7px;margin-top:8px}
+.act-btn{flex:1;padding:7px 8px;border:1px solid var(--border-strong);border-radius:var(--rsm);background:transparent;color:var(--text-mid);font-size:12px;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:5px;transition:background .15s}
+.act-btn:hover{background:var(--cream-dark);color:var(--text)}
+.act-btn.success{border-color:var(--green-border);color:var(--green)}
+
+.send-btn{width:100%;margin-top:8px;padding:10px;border:none;border-radius:var(--rsm);background:var(--green);color:#fff;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;transition:background .15s}
+.send-btn:hover:not(:disabled){background:#27500A}
+.send-btn:disabled{opacity:.35;cursor:default}
+
+.pane-body{overflow-y:auto}
+
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 9px;border-radius:20px;font-weight:500}
+.b-positive{background:var(--green-bg);color:var(--green)}
+.b-mixed{background:var(--amber-bg);color:var(--amber-text)}
+.b-negative{background:var(--red-bg);color:var(--red-text)}
+
+/* ── ISSUE / ACTION ITEMS ── */
+.issue-item{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:var(--rsm);font-size:12px}
+.action-item{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:var(--rsm);border:1px solid var(--border);background:var(--cream);font-size:12px;color:var(--text)}
+.icon-sm{width:16px;height:16px;flex-shrink:0}
+
+/* ── TYPING DOTS ── */
+.dots{display:inline-flex;gap:3px;align-items:center}
+.dots span{width:5px;height:5px;border-radius:50%;background:#fff;animation:blink 1.1s infinite}
+.dots span:nth-child(2){animation-delay:.2s}
+.dots span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+
+.divider{height:1px;background:var(--border);margin:4px 0}
+
+footer{text-align:center;margin-top:24px;font-size:12px;color:var(--text-muted)}
+
+@media(max-width:660px){
+  .app{grid-template-columns:1fr}
+  .pane-right{border-left:none;border-top:1px solid var(--border)}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Bella Cucina</h1>
+  <p>AI review response generator</p>
+</header>
+
+<div class="app">
+
+  <!-- LEFT -->
+  <div>
+    <div class="pane-head">
+      <div>
+        <div class="ph-title">Review input</div>
+        <div class="ph-sub">Pick a sample or paste your own</div>
+      </div>
+    </div>
+    <div class="pane-body">
+
+      <div class="stat-row">
+        <div class="stat"><div class="sv">4.2</div><div class="sl">Avg rating</div></div>
+        <div class="stat"><div class="sv">6</div><div class="sl">Reviews</div></div>
+        <div class="stat"><div class="sv" id="s-pending">6</div><div class="sl">Pending reply</div></div>
+      </div>
+
+      <div>
+        <span class="lbl">Platform</span>
+        <div class="plat-row">
+          <button class="plat active" onclick="setPlatform(this,'Google')">Google</button>
+          <button class="plat" onclick="setPlatform(this,'TripAdvisor')">TripAdvisor</button>
+          <button class="plat" onclick="setPlatform(this,'Yelp')">Yelp</button>
+          <button class="plat" onclick="setPlatform(this,'OpenTable')">OpenTable</button>
+        </div>
+      </div>
+
+      <div>
+        <span class="lbl">Sample reviews — click to load</span>
+        <div class="review-cards" id="review-cards"></div>
+      </div>
+
+      <div>
+        <span class="lbl">Or paste your own review</span>
+        <textarea id="review-input" rows="3" placeholder="Paste any review here..."></textarea>
+      </div>
+
+      <div>
+        <span class="lbl">Star rating</span>
+        <div class="stars-row" id="stars">
+          <span class="star on" onclick="setStar(1)">★</span>
+          <span class="star on" onclick="setStar(2)">★</span>
+          <span class="star on" onclick="setStar(3)">★</span>
+          <span class="star on" onclick="setStar(4)">★</span>
+          <span class="star" onclick="setStar(5)">★</span>
+        </div>
+      </div>
+
+      <div class="ctrl-row">
+        <div class="ctrl-group">
+          <span class="lbl">Tone</span>
+          <select id="tone">
+            <option>Warm &amp; personal</option>
+            <option>Professional</option>
+            <option>Apologetic</option>
+            <option>Enthusiastic</option>
+            <option>Concise</option>
+          </select>
+        </div>
+        <div class="ctrl-group">
+          <span class="lbl">Length</span>
+          <select id="length">
+            <option>Short (1–2 lines)</option>
+            <option selected>Medium (2–4 lines)</option>
+            <option>Detailed (4–6 lines)</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="gen-btn" id="gen-btn" onclick="generate()">
+        ✦ Generate response
+      </button>
+
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="pane-right">
+    <div class="pane-head">
+      <div>
+        <div class="ph-title">AI response</div>
+        <div class="ph-sub" id="resp-sub">Fill in a review and generate</div>
+      </div>
+      <span class="badge" id="sentiment-badge" style="display:none"></span>
+    </div>
+    <div class="pane-body">
+
+      <div>
+        <textarea class="response-area" id="response-area" rows="9" placeholder="Your AI-generated response will appear here. You can edit it before posting."></textarea>
+        <div class="act-row">
+          <button class="act-btn" id="copy-btn" onclick="copyResponse()">⎘ Copy</button>
+          <button class="act-btn" onclick="generate()">↺ Regenerate</button>
+          <button class="act-btn" onclick="markDone()">✓ Mark done</button>
+        </div>
+        <button class="send-btn" id="send-btn" onclick="sendResponse()" disabled>↗ Copy &amp; open <span id="send-platform-lbl">Google</span></button>
+        <div id="send-note" style="display:none;font-size:12px;color:var(--green);margin-top:7px;padding:7px 10px;background:var(--green-bg);border-radius:var(--rsm)">✓ Copied! Paste it into the reply box on <span id="send-note-platform">Google</span> and hit submit.</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div>
+        <span class="lbl" style="margin-bottom:8px;display:block">AI detected issues</span>
+        <div id="issues-list" style="display:flex;flex-direction:column;gap:5px">
+          <div style="font-size:12px;color:var(--text-muted)">Generate a response to see insights.</div>
+        </div>
+      </div>
+
+      <div>
+        <span class="lbl" style="margin-bottom:8px;display:block">Suggested follow-up actions</span>
+        <div id="actions-list" style="display:flex;flex-direction:column;gap:5px">
+          <div style="font-size:12px;color:var(--text-muted)">Actions will appear after generation.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<footer>Built with AI automation &mdash; review response generator for restaurants</footer>
+
+<script>
+let currentRating = 4;
+let currentPlatform = 'Google';
+let selectedReview = null;
+let pendingCount = 6;
+
+const samples = [
+  { name:"Sarah M.",  stars:5, text:"Absolutely stunning evening. The truffle risotto was divine and our waiter Marco was so attentive. Will definitely be back next week!", sentiment:"positive" },
+  { name:"James T.",  stars:2, text:"Waited 45 minutes for our mains despite booking ahead. Food was average at best and the pasta arrived cold. Very disappointing for the price.", sentiment:"negative" },
+  { name:"Priya K.",  stars:4, text:"Great atmosphere and the food was largely excellent. Only knock is the dessert menu felt limited. The tiramisu was incredible though!", sentiment:"mixed" },
+  { name:"David L.",  stars:1, text:"Terrible experience. Rude staff, wrong order twice, and when we complained the manager was completely dismissive. Never returning.", sentiment:"negative" },
+  { name:"Emma R.",   stars:5, text:"Celebrated my birthday here and the team made it so special — surprise dessert, lovely note from the chef. Best restaurant in the city!", sentiment:"positive" },
+  { name:"Tom B.",    stars:3, text:"Decent food but nothing that stood out. Prices are on the high side for what you get. Service was friendly enough. Might give it another try.", sentiment:"mixed" },
+];
+
+const responses = {
+  positive: {
+    'Warm & personal': [
+      r => `Thank you so much for this lovely review, ${first(r)}! We're absolutely delighted you had such a wonderful time with us. ${r.text.toLowerCase().includes('risotto') ? "Our chef will be overjoyed to hear the truffle risotto hit the mark — it's a real labour of love." : "It means the world to hear you enjoyed your evening."} We can't wait to welcome you back soon!\n\n— The Bella Cucina team`,
+      r => `What a lovely thing to read — thank you ${first(r)}! We put our hearts into every service and it's so rewarding to know it comes through. See you again very soon!\n\n— Bella Cucina`,
+    ],
+    'Professional': [
+      r => `Thank you for your kind review, ${first(r)}. We're pleased to hear you enjoyed your experience at Bella Cucina and look forward to welcoming you back.\n\nBest regards,\nBella Cucina Management`,
+    ],
+    'Enthusiastic': [
+      r => `Wow, thank you ${first(r)}! Reviews like yours genuinely make our whole team's day — we've already shared it with the kitchen and front-of-house staff who are absolutely thrilled. You are always welcome here and we look forward to making your next visit just as special!\n\n— Bella Cucina`,
+    ],
+    'Concise': [
+      r => `Thank you so much, ${first(r)}! Delighted you enjoyed your visit — we hope to see you again soon. — Bella Cucina`,
+    ],
+  },
+  negative: {
+    'Warm & personal': [
+      r => `Dear ${first(r)},\n\nThank you for taking the time to share your experience — even though it's difficult to read, honest feedback like this is exactly what helps us improve.\n\nWhat you've described is not the standard we hold ourselves to, and we are genuinely sorry your visit fell short. We would love the opportunity to make this right. Please reach out to us directly at hello@bellacucina.com and we'll take care of you personally.\n\nWith sincere apologies,\nThe Bella Cucina team`,
+    ],
+    'Apologetic': [
+      r => `Dear ${first(r)},\n\nWe are truly sorry to read about your experience. There is no excuse for ${r.text.toLowerCase().includes('wait') ? 'the wait times you experienced' : r.text.toLowerCase().includes('cold') ? 'food being served cold' : 'what happened during your visit'}, and we take full responsibility.\n\nWe would very much like to speak with you directly and make this right. Please contact our manager at hello@bellacucina.com. Your feedback has been passed to the full team.\n\nSincerely,\nBella Cucina Management`,
+    ],
+    'Professional': [
+      r => `Dear ${first(r)},\n\nThank you for your feedback. We are sorry to hear your experience did not meet our usual standards and we take your comments seriously.\n\nWe would appreciate the opportunity to discuss this further. Please contact us at hello@bellacucina.com.\n\nRegards,\nBella Cucina Management`,
+    ],
+    'Concise': [
+      r => `Dear ${first(r)}, we're very sorry to hear this. This is not the experience we want for any guest. Please email hello@bellacucina.com so we can make it right. — Bella Cucina`,
+    ],
+  },
+  mixed: {
+    'Warm & personal': [
+      r => `Thank you so much, ${first(r)}! We're really glad you enjoyed ${r.text.toLowerCase().includes('tiramisu') ? "the tiramisu \u2014 it's a firm favourite!" : 'your visit overall'}. Your note about the ${r.text.toLowerCase().includes('dessert') ? 'dessert menu' : r.text.toLowerCase().includes('wait') ? 'wait times' : 'areas for improvement'} is really valuable — we're always working to raise the bar and this feedback goes straight to the team. We hope to see you again very soon!\n\n— Bella Cucina`,
+    ],
+    'Professional': [
+      r => `Thank you for your balanced review, ${first(r)}. We're pleased you enjoyed aspects of your visit and appreciate the honest feedback on areas we can improve. We hope to welcome you back and exceed your expectations next time.\n\nBest regards,\nBella Cucina Management`,
+    ],
+    'Concise': [
+      r => `Thanks ${first(r)}! Really glad you enjoyed the highlights — noted on the ${r.text.toLowerCase().includes('dessert') ? 'dessert menu' : 'feedback'}. We'll keep working on it. Hope to see you again! — Bella Cucina`,
+    ],
+  }
+};
+
+function first(r) { return r.name.split(' ')[0]; }
+
+function detect(stars, text) {
+  if (stars >= 4) return 'positive';
+  if (stars <= 2) return 'negative';
+  return 'mixed';
+}
+
+function getIssues(text, sentiment) {
+  const low = text.toLowerCase(), out = [];
+  if (low.includes('wait') || low.includes('slow') || low.includes('45 min'))
+    out.push({ bg:'#FAEEDA', tc:'#633806', label:'Wait time complaint' });
+  if (low.includes('cold') || low.includes('wrong order'))
+    out.push({ bg:'#FCEBEB', tc:'#791F1F', label:'Food quality issue' });
+  if (low.includes('rude') || low.includes('dismissive') || low.includes('staff'))
+    out.push({ bg:'#FCEBEB', tc:'#791F1F', label:'Staff interaction flagged' });
+  if (low.includes('price') || low.includes('expensive') || low.includes('high side'))
+    out.push({ bg:'#FAEEDA', tc:'#633806', label:'Value for money concern' });
+  if (low.includes('limited') || low.includes('small menu'))
+    out.push({ bg:'#FAEEDA', tc:'#633806', label:'Menu variety feedback' });
+  if (sentiment === 'positive')
+    out.push({ bg:'#EAF3DE', tc:'#27500A', label:'Positive — great for sharing!' });
+  return out;
+}
+
+function getActions(sentiment, text) {
+  const low = text.toLowerCase(), out = [];
+  if (sentiment === 'negative') {
+    out.push('Email guest directly to resolve');
+    if (low.includes('wait') || low.includes('slow')) out.push('Flag wait time to ops team');
+    if (low.includes('rude') || low.includes('staff')) out.push('Debrief front-of-house team');
+    out.push('Offer goodwill gesture (voucher)');
+  }
+  if (sentiment === 'positive') {
+    out.push('Share with the team for morale');
+    out.push('Feature in social media highlights');
+    if (low.includes('birthday') || low.includes('anniversary')) out.push('Flag guest for VIP follow-up');
+  }
+  if (sentiment === 'mixed') {
+    out.push('Note feedback for weekly review meeting');
+    out.push('Consider menu update if feedback repeats');
+  }
+  return out;
+}
+
+function renderReviews() {
+  document.getElementById('review-cards').innerHTML = samples.map((r, i) => `
+    <div class="rc${selectedReview===i?' selected':''}" onclick="loadReview(${i})">
+      <div class="rc-top">
+        <span class="rc-name">${r.name}</span>
+        <span class="rc-stars">${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</span>
+        <span class="badge b-${r.sentiment}" style="margin-left:auto;font-size:10px;padding:1px 7px">${r.sentiment}</span>
+      </div>
+      <div class="rc-text">${r.text.slice(0,82)}${r.text.length>82?'…':''}</div>
+    </div>`).join('');
+}
+
+function loadReview(i) {
+  selectedReview = i;
+  const r = samples[i];
+  document.getElementById('review-input').value = r.text;
+  setStar(r.stars);
+  renderReviews();
+}
+
+function setStar(n) {
+  currentRating = n;
+  document.querySelectorAll('.star').forEach((s,i) => s.classList.toggle('on', i < n));
+}
+
+function setPlatform(el, name) {
+  currentPlatform = name;
+  document.querySelectorAll('.plat').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('send-platform-lbl').textContent = name;
+  document.getElementById('send-note-platform').textContent = name;
+}
+
+const platformURLs = {
+  'Google':      'https://business.google.com/reviews',
+  'TripAdvisor': 'https://www.tripadvisor.com/Owners',
+  'Yelp':        'https://biz.yelp.com/reviews',
+  'OpenTable':   'https://restaurant.opentable.com/reviews',
+};
+
+function sendResponse() {
+  const text = document.getElementById('response-area').value.trim();
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const note = document.getElementById('send-note');
+    note.style.display = 'block';
+    setTimeout(() => { note.style.display = 'none'; }, 5000);
+    window.open(platformURLs[currentPlatform] || 'https://business.google.com/reviews', '_blank');
+  });
+}
+
+function generate() {
+  const text = document.getElementById('review-input').value.trim();
+  if (!text) return;
+  const tone = document.getElementById('tone').value;
+  const sentiment = detect(currentRating, text);
+  const btn = document.getElementById('gen-btn');
+  const area = document.getElementById('response-area');
+
+  btn.disabled = true;
+  btn.innerHTML = '<div class="dots"><span></span><span></span><span></span></div>';
+  area.value = '';
+  area.style.opacity = '.5';
+  area.placeholder = 'Generating...';
+
+  const rev = selectedReview !== null ? samples[selectedReview] : { name:'Guest', text };
+  const toneKey = tone.startsWith('Warm') ? 'Warm & personal'
+    : tone === 'Apologetic' ? 'Apologetic'
+    : tone === 'Enthusiastic' ? 'Enthusiastic'
+    : tone === 'Concise' ? 'Concise'
+    : 'Professional';
+
+  const pool = responses[sentiment]?.[toneKey] || responses[sentiment]?.['Professional'] || responses.mixed['Professional'];
+  const fn = pool[Math.floor(Math.random() * pool.length)];
+  let out = fn(rev);
+
+  const len = document.getElementById('length').value;
+  if (len.startsWith('Short')) out = out.split('\n').filter(Boolean)[0];
+  else if (len.startsWith('Detailed')) out += sentiment === 'positive'
+    ? '\n\nWe love having guests like you and truly appreciate you sharing your experience online.'
+    : sentiment === 'negative'
+    ? '\n\nWe are committed to learning from every piece of feedback and your comments will be reviewed by the full management team.'
+    : '\n\nWe hope to have the chance to impress you even more on your next visit.';
+
+  setTimeout(() => {
+    area.style.opacity = '1';
+    area.placeholder = '';
+    typeOut(area, out, () => {
+      btn.disabled = false;
+      btn.innerHTML = '✦ Generate response';
+      document.getElementById('send-btn').disabled = false;
+    });
+
+    const badge = document.getElementById('sentiment-badge');
+    badge.style.display = 'inline-flex';
+    badge.className = `badge b-${sentiment}`;
+    badge.textContent = sentiment.charAt(0).toUpperCase() + sentiment.slice(1) + ' review';
+    document.getElementById('resp-sub').textContent = `${currentPlatform} · ${tone} · editable`;
+
+    const issues = getIssues(text, sentiment);
+    document.getElementById('issues-list').innerHTML = issues.length
+      ? issues.map(iss => `<div class="issue-item" style="background:${iss.bg};color:${iss.tc}">${iss.label}</div>`).join('')
+      : '<div style="font-size:12px;color:var(--text-muted)">No issues detected.</div>';
+
+    const actions = getActions(sentiment, text);
+    document.getElementById('actions-list').innerHTML = actions
+      .map(a => `<div class="action-item">→ ${a}</div>`).join('');
+  }, 900 + Math.random() * 600);
+}
+
+function typeOut(el, text, done) {
+  let i = 0;
+  el.value = '';
+  const iv = setInterval(() => {
+    el.value += text[i++];
+    el.scrollTop = el.scrollHeight;
+    if (i >= text.length) { clearInterval(iv); if (done) done(); }
+  }, 11);
+}
+
+function copyResponse() {
+  const text = document.getElementById('response-area').value;
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.classList.add('success');
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => { btn.classList.remove('success'); btn.textContent = '⎘ Copy'; }, 2000);
+  });
+}
+
+function markDone() {
+  if (pendingCount > 0) {
+    pendingCount--;
+    document.getElementById('s-pending').textContent = pendingCount;
+  }
+  document.getElementById('response-area').value = '';
+  document.getElementById('review-input').value = '';
+  document.getElementById('sentiment-badge').style.display = 'none';
+  document.getElementById('resp-sub').textContent = 'Fill in a review and generate';
+  document.getElementById('issues-list').innerHTML = '<div style="font-size:12px;color:var(--text-muted)">Generate a response to see insights.</div>';
+  document.getElementById('actions-list').innerHTML = '<div style="font-size:12px;color:var(--text-muted)">Actions will appear after generation.</div>';
+  document.getElementById('send-btn').disabled = true;
+  document.getElementById('send-note').style.display = 'none';
+  selectedReview = null;
+  renderReviews();
+}
+
+renderReviews();
+</script>
+</body>
+</html>
